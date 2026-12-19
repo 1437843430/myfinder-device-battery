@@ -1198,6 +1198,17 @@
       "precision": "5 档估算（10/25/50/75/100%）"
     },
     {
+      "provider": "dareu_keyboard",
+      "name": "达尔优 A84 三模键盘（USB 有线电量）",
+      "kinds": [
+        "keyboard"
+      ],
+      "verificationLevel": "A",
+      "source": "engine/providers/dareu_keyboard.py",
+      "matchScope": "实测 DAREU A84 Keyboard 260D:0022，固件 0109，MI_00 0001:0006，65 字节 Feature 00 查询 04 F6，充电标志未知。Smart Wireless Device 05AC:024F 0120 仅识别键盘接收器（D 级），不发送指令，不能凭共享编号判定型号或电量。",
+      "reference": "engine/upstream-protocols.md#dareu-a84"
+    },
+    {
       "provider": "dareu_hs",
       "name": "达尔优 HS/TG 2.4G 与有线键鼠（A980 Pro / EK75 Pro / A98 / Flex 87）",
       "kinds": [

@@ -112,6 +112,24 @@ namespace AtkBatteryTray {
             return AudioBindings.NormalizeDevicePreferenceKey(isPrimary ? pair.SecondaryId : pair.PrimaryId);
         }
 
+        internal static bool IsDareuKeyboard(WirelessDevice device) {
+            return device != null && device.Provider == "dareu_keyboard" && device.Kind == "keyboard";
+        }
+
+        internal static bool IsDareuReceiver(WirelessDevice device) {
+            return IsDareuKeyboard(device) && device.VendorId == 0x05AC && device.ProductId == 0x024F;
+        }
+
+        internal static bool IsDareuUsbReading(WirelessDevice device, string id, DateTime now) {
+            DateTime measured;
+            return IsDareuKeyboard(device) && device.VendorId == 0x260D && device.ProductId == 0x0022
+                && device.Id == id && GenericBatteryWorker.IsValidDeviceId(id)
+                && device.SourceQuality == "device_reply" && device.MeasurementState == "current"
+                && !device.Unconfirmed && device.Percent >= 0 && device.Percent <= 100
+                && GenericBatteryWorker.TryParseUtcTimestamp(device.MeasuredAtUtc, out measured)
+                && measured == device.ConfirmedTime && TrayContext.IsFreshCachedWirelessAge(now, measured);
+        }
+
         internal static bool MergeDevices(AudioBindings pref, string primaryId, string secondaryId, string primaryName, string secondaryName) {
             if (pref == null) return false;
             string pid = AudioBindings.NormalizeDevicePreferenceKey(primaryId);

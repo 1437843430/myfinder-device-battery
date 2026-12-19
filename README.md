@@ -21,7 +21,7 @@ Windows 10/11 x64 上的多品牌无线鼠标、键盘、耳机与手柄电量�
 
 | 维度 | 能力概览 |
 | --- | --- |
-| **开箱即用设备覆盖** | 内置 **132 个读取器** 与 **62 个声明式方案族**，叠加 AirPods BLE 原生 WinRT 三电量、Windows Phone Link 手机电量、蓝牙系统属性、XInput 手柄与标准 HID 电量字段；插入接收器或蓝牙配对即可识别，不虚报百分比。 |
+| **开箱即用设备覆盖** | 内置 **133 个读取器** 与 **62 个声明式方案族**，叠加 AirPods BLE 原生 WinRT 三电量、Windows Phone Link 手机电量、蓝牙系统属性、XInput 手柄与标准 HID 电量字段；插入接收器或蓝牙配对即可识别，不虚报百分比。 |
 | **安全只读防火墙（`P0-3`）** | `GuardedHidDevice` 运行时写防火墙 + 精确 VID/PID 与物理父设备隔离 + 运行时报告长度逐项证明；被动设备零写入，绝不发送配对、改键、灯效或固件指令。 |
 | **多形态桌面呈现** | 环形 / 电量条 / 网格 3 种主面板布局（浅/深双色、4 套配色、Per-Monitor V2 高 DPI）；最多 4 个托盘分组图标；1–6 台任务栏左/右/顶/底电量浮层；透明桌面小组件与 `MyFinderSkinWidget.exe`（15 套内置皮肤）。 |
 | **快捷音频与混音台** | 共用系统音量滑块、扬声器/耳机一键切换、麦克风静音、全局热键与 Per-App 应用级音量混音器，支持自定义绑定物理音频端点。 |
@@ -67,6 +67,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Uninstall-Star
 2. 左键点击托盘电量图标打开主面板（支持 7 天电量曲线、续航预估、低电/充满提醒，以及支持的鼠标 DPI 档位快捷切换）。
 3. 如需抢先体验新硬件适配，可在 **「控制中心 → 设置」** 中开启 **「包含测试版更新」** 后检查更新；遇到未适配设备可通过 **「设备没显示？→ 反馈问题」** 一键提交脱敏诊断。
 
+**达尔优 A84 三模键盘**（实测固件 0109）使用 USB 数据线并切到有线模式后可读取实时电量。要在 2.4G 模式下查看上次读数，请保留接收器，在控制中心的「设备」页打开「Smart 2.4G 无线键盘」菜单，选择「与另一连接合并」并选中对应的「DAREU A84 Keyboard」。启用「跨重启保留读数」后，拔线会显示上次 USB 读数及确认时间，最长保留 7 天。重新插线可更新读数。此接收器与其他型号共用标识，请只合并同一把键盘的两个连接。
+
 ---
 
 ## 界面预览
@@ -90,7 +92,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Uninstall-Star
 | 设备类别 | 典型支持范围（仅限清单内精确 VID/PID 与集合，不宣称全系列通用） |
 | --- | --- |
 | **无线鼠标** | Logitech（HID++ 1.0/2.0、Lightspeed / Unifying / Bolt、蓝牙 `046D:B000..BFFF`）、Razer（OpenRazer 型号表）、ATK / VGN / VXE（含 A9 Air+、蜻蜓 F1/F2/F3、Holtek 等）、MCHOSE 迈从、雷柏 Rapoo（VT9 / VT9 Air / VT3 / MT760 / MT560）、明基卓威 BenQ ZOWIE（DW / U2）、ASUS ROG / TUF、Pulsar、WLmouse、LAMZU、G-Wolves、达尔优、达摩鲨、前行者、狼蛛（含 SC580SE）、漫步者 HECATE（G3M / G5M）、英菲克、多彩、因科特 Incott、由刃 Lunafury、VAXEE、Angry Miao、Xiaomi 4 Pro、SKN、NZXT |
-| **无线键盘** | ASUS ROG（夜魔 / 术士 / 游侠 2 96 / 魔导士等）、Razer（部分无线/有线变体）、Logitech、NuPhy IO、CHERRY（MX 2.0S / 3.0S / MW5500 / XTRFY）、AKKO / WOB Rainy75 V2 / PMO、黑爵 AK980 PRO、VGN（V98Pro V4 等）、狼蛛、迈从、前行者、达尔优（EK75 Pro / A98）、高斯 GANSS、Lofree、狼途、凌豹 |
+| **无线键盘** | ASUS ROG（夜魔 / 术士 / 游侠 2 96 / 魔导士等）、Razer（部分无线/有线变体）、Logitech、NuPhy IO、CHERRY（MX 2.0S / 3.0S / MW5500 / XTRFY）、AKKO / WOB Rainy75 V2 / PMO、黑爵 AK980 PRO、VGN（V98Pro V4 等）、狼蛛、迈从、前行者、达尔优（EK75 Pro / A98 / A84 有线电量，A84 的 Smart 2.4G 接收器仅识别）、高斯 GANSS、Lofree、狼途、凌豹 |
 | **无线耳机** | HyperX（Cloud Alpha / Flight / Flight 2 / Flight S / Cloud II / Cloud III / Stinger Core）、SteelSeries（Arctis / Nova / GameBuds）、Logitech / ASTRO（G PRO X 2 / G522 / PRO X 3 / G735 / G325 / A50 Gen 4 & 5 / A30）、Razer（Barracuda / BlackShark V2 & V3）、Corsair、Audeze Maxwell、EPOS H3PRO Hybrid、Sony（INZONE H9/H7/H5/H9 II/Buds / PULSE 3D）、JBL Quantum、ATK N9 / Mercury、迈从（V9 PRO / V9 Turbo / X9）、瓦尔基里 VK S1、西伯利亚、水月雨 GM01 Pro、漫步者（HECATE G3/G4/G5 Max & GX03 Ultra TWS / 花再 Halo Space D1）、Apple AirPods / Beats（BLE 广播三电量）、达尔优 EH925、竹林鸟 ZG4、iKF |
 | **游戏手柄与通用协议** | Sony DualSense / DualSense Edge / DualShock 4（零写入被动监听）、Nintendo Switch Pro / Joy-Con、八位堂 8BitDo Ultimate 2/3、墨将 BIGBIG WON（彩虹 2 Pro / 迅击 2 等）、盖世小鸡 GameSir（超新星 / Nova 2 / 风行者 2 / G7 Pro 等）、飞智 APEX 5 / Vader 4/5 Pro、北通鲲鹏系列（含 20 / 40 / 70C）、Windows XInput 手柄、Windows 手机连接（Phone Link）、Windows 已连接蓝牙外设及声明标准电量字段的 HID 设备 |
 

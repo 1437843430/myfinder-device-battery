@@ -28,7 +28,7 @@ BRAND_PROVIDERS = frozenset((
     "families",
     "atk_headset", "atk_n9_serial", "atk_hechi", "atk_hfd_keyboard", "atk_axe_gamepad", "atk_holtek",
     "vaxee", "nuphy_io", "logitech_f2", "nintendo_switch", "eightbitdo",
-    "dareu_hs", "dareu_headset", "eweadn_x98_8k", "incott",
+    "dareu_hs", "dareu_headset", "dareu_keyboard", "eweadn_x98_8k", "incott",
     "aula_sc580se", "bigbigwon", "gamesir", "zowie", "hyperx_flight2", "edifier_audio", "sony_inzone_h9",
     "razer_kraken_v3pro", "vgn_f1_compx",
     "razer", "audeze", "wlmouse", "mchose", "mchose_headset", "hyperx_alpha2", "hyperx_cloud3",

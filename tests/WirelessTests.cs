@@ -208,6 +208,7 @@ static class WirelessTests {
             ShutdownChecks(fake);
             GenericBatteryPumpAndStartLifecycleChecks(fake);
             WirelessStatusAndDiagnosticsSync();
+            DareuKeyboardMerge(output);
             DeviceMergeHelperGuards();
             WirelessLayoutGuards();
             Console.WriteLine("PASS "+checks+" universal battery checks; hardware access replaced with fixtures");Console.WriteLine("Universal UI previews: "+output);return 0;
@@ -304,6 +305,97 @@ static class WirelessTests {
                 Check(cc.CurrentPage==ControlCenterPage.Diagnostics,"Control Center diagnostics opens cleanly for wireless devices");
             }
         }
+    }
+    static void DareuKeyboardMerge(string output) {
+        var saved=DeviceSettings.Current;
+        var pref=new AudioBindings {RememberReadings=true};
+        var usb=Device("a1","keyboard",64);
+        usb.Name="DAREU A84";usb.Provider="dareu_keyboard";usb.VendorId=0x260D;usb.ProductId=0x0022;
+        usb.SourceQuality="device_reply";usb.MeasurementState="current";usb.ConnectionState="connected";
+        usb.MeasuredAtUtc=usb.ConfirmedAtUtc;
+        var receiver=Device("b2","keyboard",0);
+        receiver.Name="Smart 2.4G 无线键盘";receiver.Provider=usb.Provider;receiver.VendorId=0x05AC;receiver.ProductId=0x024F;
+        receiver.Percent=null;receiver.Online=false;receiver.Fresh=false;receiver.ConnectionState="unconfirmed";
+        receiver.ConfirmedAtUtc=null;receiver.SourceQuality="cached";receiver.MeasurementState="unknown";
+        var apply=typeof(TrayContext).GetMethod("ApplyWirelessRead",BindingFlags.Instance|BindingFlags.NonPublic);
+        var now=DateTime.UtcNow;
+        string cacheDirectory=Path.Combine(output,"dareu");
+        Directory.CreateDirectory(cacheDirectory);
+        Func<TrayContext> context=delegate {
+            return new TrayContext(false,delegate(bool include){return new MouseSnapshot();},delegate(int stage){return null;},
+                null,null,activityTime:delegate{return now;},configurationWriter:delegate{},dataDirectory:cacheDirectory);
+        };
+        Action<TrayContext,WirelessDevice[]> poll=delegate(TrayContext ctx,WirelessDevice[] devices) {
+            apply.Invoke(ctx,new object[]{new WirelessSnapshot {Devices=devices,NativeMousePresent=false,Complete=true},true,false});
+        };
+        Func<TrayContext,WirelessCard> single=delegate(TrayContext ctx) {
+            var layout=WirelessLayout.Build(ctx,0,1000);
+            Check(layout.All.Count==1,"manually paired keyboard occupies one card");
+            return layout.All[0];
+        };
+        try {
+            DeviceSettings.UseTransientConfiguration(pref);
+            using(var ctx=context()) {
+                poll(ctx,new[]{receiver,usb});
+                Check(WirelessLayout.Build(ctx,0,1000).All.Count==2,"unpaired keyboards stay separate");
+                DeviceMergeHelper.MergeDevices(pref,receiver.Id,usb.Id,receiver.Name,usb.Name);
+                DeviceSettings.UseTransientConfiguration(pref);
+                var card=single(ctx);
+                Check(card.Id==receiver.Id && card.Device==usb && card.Battery.Percent==64 && card.Battery.Fresh
+                    && card.Subtitle.Contains("USB") && !card.Battery.Charging,"paired live reading identifies USB without guessing charge");
+                var ghost=usb.BatteryCacheCopy();
+                ghost.VendorId=null;ghost.ProductId=null;ghost.Fresh=false;ghost.Online=false;ghost.ConnectionState="unconfirmed";
+                ghost.MeasurementState="cached";ghost.SourceQuality="cached";
+                poll(ctx,new[]{ghost,receiver});
+                card=single(ctx);
+                Check(!ctx.ViewWirelessDevice(ghost).Fresh && !card.Battery.Fresh && !card.Battery.Charging
+                    && card.Battery.Percent==64 && card.Battery.ConfirmedAt==usb.ConfirmedTime && card.Device==receiver
+                    && !card.Device.Online && card.Subtitle.Contains(card.Battery.TimeText),"unplugging cannot renew a recent USB sample");
+                pref.RememberReadings=false;DeviceSettings.UseTransientConfiguration(pref);
+                Check(!single(ctx).Battery.Percent.HasValue,"worker retention cannot bypass disabled reading history");
+                poll(ctx,new[]{receiver});
+                Check(!single(ctx).Battery.Percent.HasValue,"history opt-out covers absent USB too");
+                pref.RememberReadings=true;DeviceSettings.UseTransientConfiguration(pref);
+                card=single(ctx);
+                Check(card.Battery.Percent==64 && !card.Battery.Fresh && !receiver.Percent.HasValue && receiver.ConfirmedAtUtc==null,
+                    "removing USB leaves its history out of the receiver endpoint");
+                using(var cc=new ControlCenterForm(ctx,ControlCenterPage.Devices,null,null)) {
+                    var item=cc.BuildDeviceItems().Find(it=>it.Key==receiver.Id);
+                    Check(item!=null && item.StateText==card.Subtitle && item.StateText.Contains("USB")
+                        && item.StateText.Contains(card.Battery.TimeText) && item.LastReadingUtc==usb.ConfirmedTime
+                        && item.VerificationText.Contains("D 级"),"control center distinguishes historical USB from wireless status");
+                }
+                ctx.ExitThread(); // Flush the asynchronous cache before simulating a restart.
+            }
+            using(var restarted=context()) {
+                poll(restarted,new[]{receiver});
+                var card=single(restarted);
+                Check(card.Battery.Percent==64 && !card.Battery.Fresh && card.Battery.ConfirmedAt==usb.ConfirmedTime
+                    && card.Subtitle.Contains("USB"),"restart retains only the measured USB sample and original time");
+                receiver.Percent=50;
+                Check(single(restarted).Battery.Percent==50,"a receiver value is not replaced with USB history");
+                receiver.Percent=null;receiver.Provider="other";
+                Check(!single(restarted).Battery.Percent.HasValue,"same VID/PID from a different provider does not borrow history");
+                receiver.Provider=usb.Provider;receiver.ProductId=0x0250;
+                Check(!single(restarted).Battery.Percent.HasValue,"another receiver PID does not borrow history");
+                receiver.ProductId=0x024F;
+                DeviceMergeHelper.UnmergeDevice(pref,receiver.Id);DeviceSettings.UseTransientConfiguration(pref);
+                Check(!single(restarted).Battery.Percent.HasValue,"unmerging immediately removes the projection");
+                DeviceMergeHelper.MergeDevices(pref,usb.Id,receiver.Id,usb.Name,receiver.Name);DeviceSettings.UseTransientConfiguration(pref);
+                Check(single(restarted).Battery.Percent==64,"the same explicit pair works in either order");
+                now=now.AddDays(8);
+                Check(!single(restarted).Battery.Percent.HasValue,"seven-day retention still bounds keyboard history");
+                restarted.ExitThread();
+            }
+            foreach(var bad in new Action<WirelessDevice>[] {
+                d=>d.Id=receiver.Id,d=>d.Kind="mouse",d=>d.Provider="other",d=>d.VendorId=0x05AC,d=>d.ProductId=0x0023,
+                d=>d.SourceQuality="cached",d=>d.MeasurementState="cached",d=>d.MeasuredAtUtc=null,d=>d.Unconfirmed=true,
+                d=>d.ConfirmedAtUtc=DateTime.UtcNow.AddHours(1).ToString("o"),d=>d.Percent=101
+            }) {
+                var sample=usb.BatteryCacheCopy();bad(sample);
+                Check(!DeviceMergeHelper.IsDareuUsbReading(sample,usb.Id,DateTime.UtcNow),"invalid source, identity, time or reading rejected");
+            }
+        } finally {DeviceSettings.UseTransientConfiguration(saved);}
     }
     static void DeviceMergeHelperGuards() {
         var pref=new AudioBindings();

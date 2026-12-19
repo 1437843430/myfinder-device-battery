@@ -4,6 +4,31 @@ How each device's battery level is read - one section per device, linked from th
 the [README](../README.md#supported-devices). These are the implementation notes: what is sent,
 what comes back, and where each protocol was taken from.
 
+## DAREU A84
+
+The [A84 V1.6 driver analysis](https://github.com/krisgfx9/Wireless-Device-Battery-Monitor/pull/1436)
+documents the battery request for `260D:0022`. The local A84, firmware `0109`,
+reports `DAREU` / `A84 Keyboard`. Only its unique USB MI_00 keyboard collection
+(`0001:0006`, input 9, output 2, Feature 00 proven at 65 bytes) receives the
+65-byte Feature query `00 04 F6` followed by 62 zeros. Allow 10 ms before each
+read, discard the first three reads and inspect up to three more.
+
+On this unit the reply starts with `00 04 F6 00 01`, followed by one percentage
+byte and 59 zeros. Real readings included `3C` (60%), `3E` (62%) and `64` (100%).
+Byte 15 stayed zero throughout. Reject echoes, wrong headers, lengths, padding
+or levels above 100. The reply provides no confirmed charging flag.
+
+The [A84 receiver](https://github.com/wushuai0802/myfinder-device-battery/issues/3301)
+shares `05AC:024F` and the Smart Wireless Device identity with the
+[A100](https://github.com/wushuai0802/myfinder-device-battery/issues/2952).
+The six collections on one Smart revision `0120` USB parent identify a wireless
+keyboard receiver. During a one-off hardware check in radio mode, all six reads
+following the A84 battery request matched the pre-query buffer byte for byte.
+The reader therefore sends it no commands and never reads keystrokes.
+Only an explicit UI merge links it to a particular A84. With history enabled,
+the card can then show the last USB reading with its original time for up to
+seven days. This never establishes wireless connectivity or a fresh measurement.
+
 ## Receivers added in 1.4.0-beta.4
 
 | 2.4 GHz receiver | Battery protocol evidence |

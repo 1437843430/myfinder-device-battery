@@ -451,6 +451,12 @@ def _vgn_zhou_write_validator(frame: bytes) -> Optional[str]:
     return None
 
 
+def _dareu_keyboard_feature_validator(frame: bytes) -> Optional[str]:
+    if frame != b"\x00\x04\xf6" + bytes(62):
+        return "only the 65-byte Dareu A84 battery request is allowed"
+    return None
+
+
 def _dareu_hs_feature_validator(frame: bytes) -> Optional[str]:
     if (len(frame) != 65
             or (frame[0], frame[1]) not in ((0x0A, 0x10), (0x0A, 0x00), (0x00, 0x10))
@@ -738,6 +744,7 @@ PROVIDER_WRITE_CAPABILITIES = MappingProxyType({
     "cherry_mw5500": QUERY_FEATURE,
     "corsair": QUERY_OUTPUT,
     "dareu": QUERY_FEATURE,
+    "dareu_keyboard": replace(QUERY_FEATURE, feature_validator=_dareu_keyboard_feature_validator),
     "dareu_hs": replace(QUERY_FEATURE,
         write_validator=_DAREU_HS_FORBID_WRITE,
         feature_validator=_dareu_hs_feature_validator),
@@ -928,6 +935,11 @@ def policy_for(
     name = provider.strip() if isinstance(provider, str) else ""
     paths, allow_any = _resolve_allowed_paths(allowed_paths)
     capability = PROVIDER_WRITE_CAPABILITIES.get(name)
+    if name == "dareu_keyboard":
+        # The Smart receiver has the same Feature layout but is discovery-only.
+        paths = frozenset(p for p in paths if p.startswith(r"\\?\hid#vid_260d&pid_0022&mi_00#"))
+        allow_any = False
+        max_writes_per_scope = 1 if max_writes_per_scope is None else min(1, max_writes_per_scope)
     base = WritePolicy(provider=name, allowed_paths=paths, allow_any_path=allow_any,
                        max_writes_per_scope=max_writes_per_scope, tier=WriteTier.TIER_0_FORBIDDEN)
     if capability is None or name in PASSIVE_READ_ONLY_PROVIDERS or name in SYSTEM_NON_HID_PROVIDERS:

@@ -1600,6 +1600,11 @@ namespace AtkBatteryTray {
             bool skippedIdleKb=device.Kind=="keyboard"&&!String.IsNullOrEmpty(device.PhysicalId)&&idleSkippedKeyboardPhysicalIds.Contains(device.PhysicalId)&&UiState.Recent(idleSkippedStampUtc,now,UiState.FreshWindowSeconds()+30.0);
             return WirelessLayout.View(device,now,confirmed,inputAt,skippedIdleKb);
         }
+        internal WirelessDevice CachedDareuUsbReading(string id, DateTime now) {
+            WirelessDevice device;
+            return wirelessCache.TryGetValue(id,out device) && DeviceMergeHelper.IsDareuUsbReading(device,id,now)
+                ? device : null;
+        }
         readonly Action<AudioBindings> saveConfiguration;
         internal Func<Point> CursorPosition=delegate{return Cursor.Position;};
         readonly Stopwatch audioOperationClock=new Stopwatch();
@@ -2901,7 +2906,11 @@ namespace AtkBatteryTray {
                     if(pref.RememberReadings&&!device.Percent.HasValue&&wirelessCache.TryGetValue(device.Id,out cached)&&cached!=null&&device.SameCacheIdentity(cached)){
                         if(IsFreshCachedWirelessAge(nowUtc,cached.ConfirmedTime)){device.Percent=cached.Percent;device.ConfirmedAtUtc=cached.ConfirmedAtUtc;device.Fresh=false;device.Approximate=cached.Approximate;device.Unconfirmed=cached.Unconfirmed;device.Charging=null;device.SourceQuality="cached";}
                     }
-                    if(device.Percent.HasValue)wirelessCache[device.Id]=device.BatteryCacheCopy();
+                    // The worker can keep the unplugged cable as a cached card without VID/PID.
+                    // Preserve the actual USB reply and its original timestamp across that interval.
+                    if(device.Percent.HasValue && (!DeviceMergeHelper.IsDareuKeyboard(device)
+                            || (device.Fresh && device.Online && DeviceMergeHelper.IsDareuUsbReading(device,device.Id,nowUtc))))
+                        wirelessCache[device.Id]=device.BatteryCacheCopy();
                 }
                 foreach(string key in new List<string>(wirelessCache.Keys)){var c=wirelessCache[key];if(c==null||!IsFreshCachedWirelessAge(nowUtc,c.ConfirmedTime))wirelessCache.Remove(key);}
                 if(complete)EnqueueWirelessCache(false);

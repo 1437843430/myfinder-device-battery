@@ -101,6 +101,7 @@ PROVIDERS = (
     ("hyperx", "HyperXProvider"), ("keychron", "KeychronProvider"),
     ("pulsar", "PulsarProvider"), ("jbl", "JblProvider"),
     ("dareu", "DareuProvider"),
+    ("dareu_keyboard", "DareuKeyboardProvider"),
     ("dareu_hs", "DareuHsProvider"),
     ("dareu_headset", "DareuHeadsetProvider"),
     ("delux", "DeluxProvider"),
@@ -208,6 +209,7 @@ PROVIDER_VIDS = {
     "aula_sc360se": (0x249A, 0x248A),
     "pulsar": (0x3554, 0x35BB, 0x373B, 0x3770, 0x3710, 0x391D), "jbl": (0x0ECB,),
     "dareu": (0x260D,),
+    "dareu_keyboard": (0x260D, 0x05AC),
     "dareu_hs": (0x260D,),
     "dareu_headset": (0x260D,),
     "delux": (0x3554,),
@@ -279,7 +281,7 @@ CANDIDATE_GATED_PROVIDERS = frozenset({
     "rainyrt", "xiaomi_mouse", "lunafury", "darmoshark_m3", "ajazz_ak980", "aula_f87v2c", "aula_keyboard",
     "mchose_by_keyboard", "mchose_glw_keyboard", "mchose_k99v3", "mchose_qhw_keyboard", "atk_n9_serial", "hecate_g5max", "langtu_m8led", "leobog_gm3", "aula_sc360se",
     "vaxee", "nuphy_io", "atk_holtek", "logitech_f2", "nintendo_switch",
-    "dareu_hs", "dareu_headset", "eightbitdo", "atk_mercury", "vgn_zhou", "incott",
+    "dareu_keyboard", "dareu_hs", "dareu_headset", "eightbitdo", "atk_mercury", "vgn_zhou", "incott",
     "aula_sc580se", "bigbigwon", "gamesir", "zowie", "hyperx_flight2", "edifier_audio", "sony_inzone_h9",
     "bloody_r72pro", "acer_okr239", "machenike_l7mix", "atk_nearlink", "atk_axe_gamepad", "razer_kraken_v3pro", "vgn_f1_compx",
     "misiom_scorpio", "machenike_iton", "vgn_siren_v2", "sony_inzone_mouse", "akko_yzw", "ikbc_1a81", "leadjoy_zhiwan",
@@ -291,7 +293,7 @@ CANDIDATE_GATED_PROVIDERS = frozenset({
 # Passive and system readers send nothing or run their own schedule.
 IDLE_BACKOFF_SECONDS = (60, 120, 300)
 IDLE_BACKOFF_AFTER = 2
-IDLE_BACKOFF_EXEMPT = frozenset({"rapoo", "rapoo_mt560", "rapoo_vt9", "fa6x_passive", "rainyrt", "inphic", "jbl", "eweadn_x23", "sony_gamepad", "dareu_headset", "incott", "hyperx_flight2", "atk_axe_gamepad", "ikbc_1a81", "standard_hid"}) | SYSTEM_PROVIDERS
+IDLE_BACKOFF_EXEMPT = frozenset({"rapoo", "rapoo_mt560", "rapoo_vt9", "fa6x_passive", "rainyrt", "inphic", "jbl", "eweadn_x23", "sony_gamepad", "dareu_headset", "dareu_keyboard", "incott", "hyperx_flight2", "atk_axe_gamepad", "ikbc_1a81", "standard_hid"}) | SYSTEM_PROVIDERS
 NO_CHARGING_EVIDENCE = {"delux", "vgn_ry_ms", "vgn_kc2", "vgn_v4_keyboard", "vgn_zhou", "ikf_headset", "pmo_keyboard", "darmoshark_m3", "atk_n9_serial", "atk_mercury", "misiom_scorpio", "betop_t9", "bluetooth", "xinput", "standard_hid", "lofree", "keychron", "am_infinity", "xiaomi_mouse", "rapoo_vt9", "hyperx_flight_s", "inphic", "ajazz_ak980", "aula_f87v2c", "langtu_m8led", "leobog_gm3", "dareu_hs", "dareu_headset", "bloody_r72pro", "vgn_siren_v2", "akko_yzw", "ikbc_1a81"}
 READER_DIAGNOSTICS = {"bluetooth", "families", "ninjutso_legacy", "betop", "betop_t9", "bigbigwon", "gamesir", "sony_inzone", "sony_inzone_h9", "sony_gamepad", "ikf_headset", "pmo_keyboard", "darmoshark_m3", "darkrim_headset", "barracuda_x", "keychron", "eweadn_x23", "eweadn_x98_8k", "delux", "vgn_ry_ms", "vgn_kc2", "vgn_v4_keyboard", "vgn_zhou", "ajazz_aj179_nlp", "ajazz_ak980", "aula_keyboard", "aula_f87v2c", "aula_sc360se", "aula_sc580se", "am_infinity_97", "inphic", "incott", "mchose_qhw_keyboard", "mchose_glw_keyboard", "mchose_k99v3", "mchose_by_keyboard", "mchose_headset", "atk_headset", "atk_n9_serial", "atk_hechi", "atk_hfd_keyboard", "atk_axe_gamepad", "atk_holtek", "atk_mercury", "vgn_keyboard", "vgn_keyboard_wired", "vgn_beiying", "rapoo", "rapoo_mt560", "rapoo_vt9", "moondrop", "mchose", "eweadn_s9pro", "valkyrie", "pulsar", "fa6x_passive", "rainyrt", "cherry", "cherry_mw5500", "hyperx_cloud3", "hyperx_cloud_flight", "hyperx_flight2", "hyperx_flight_s", "hyperx_stinger_core", "hecate_g5max", "edifier_audio", "langtu_m8led", "leobog_gm3", "lingbao", "zhuaudio", "asus_azoth", "asus_omni", "xiaomi_mouse", "lunafury", "vaxee", "zowie", "nuphy_io", "logitech_f2", "nintendo_switch", "dareu_hs", "dareu_headset", "eightbitdo", "bloody_r72pro", "acer_okr239", "machenike_l7mix", "atk_nearlink", "razer_kraken_v3pro", "vgn_f1_compx", "machenike_iton", "vgn_siren_v2", "sony_inzone_mouse", "akko_yzw", "ikbc_1a81", "leadjoy_zhiwan", "driver_queries", "xinput", "airpods_ble", "phone_link"}
 DPI_PROVIDERS = {
@@ -934,6 +936,9 @@ def normalise(status, previous, now, cached=False):
     from catalog import verification_for
     verification_level, verification_label = verification_for(status.source)
     pack_model = status.model_source == "pack"
+    if status.source == "dareu_keyboard" and status.verification_level == "D":
+        from catalog import load_catalog
+        verification_level, verification_label = "D", load_catalog()["levels"]["D"]
     if pack_model:
         from catalog import load_catalog
         verification_level = status.verification_level or "C"
@@ -1348,6 +1353,8 @@ def recognized_candidate_count(name, inventory, device_pack=EMPTY_PACK):
         return len({p for _v, p in pack_matches}
                    | {d.get("product_id") for d in inventory
                       if d.get("vendor_id") == module.VID and d.get("product_id") in module.PIDS})
+    if name == "dareu_keyboard":
+        return int(module.select_keyboard(inventory) is not None)
     if name == "am_infinity_97":
         return len({p for _v, p in pack_matches}
                    | {d.get("product_id") for d in inventory
@@ -1763,7 +1770,7 @@ class BatteryEngine:
         self._idle_backoff(reader_key, name, physical, candidate_count, statuses)
         # Passive readers can return history without a new notification.
         # Keep the card, but expose the same idle health as a first silent poll.
-        measured = bool(group) and (name not in ("rapoo", "rapoo_mt560", "rapoo_vt9", "fa6x_passive", "rainyrt", "inphic", "eweadn_x23", "dareu_headset", "incott", "hyperx_flight2") or any(
+        measured = bool(group) and (name not in ("rapoo", "rapoo_mt560", "rapoo_vt9", "fa6x_passive", "rainyrt", "inphic", "eweadn_x23", "dareu_headset", "dareu_keyboard", "incott", "hyperx_flight2") or any(
             s.online and not s.cached and s.level is not None for s in statuses))
         self.health[reader_key] = {"provider": name, "readerId": public_id(reader_key),
                                    "state": "ok" if measured else "unavailable" if physical and candidate_count > 0 else "unsupported" if physical else "no_devices", "deviceCount": len(group),

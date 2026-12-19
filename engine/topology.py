@@ -650,6 +650,16 @@ def discover(paths, excluded=(), *, full=False):
             continue
         info, caps_complete, attrs, caps, handle, data = payload
         try:
+            if (caps_complete and (attrs.vendor, attrs.product, info["product_string"]) in (
+                    (0x260D, 0x0022, "A84 Keyboard"), (0x05AC, 0x024F, "Smart Wireless Device"))
+                    and info["interface_number"] == 0 and (caps.page, caps.usage) == (1, 6)
+                    and caps.feature == 65):
+                # Identify the unnumbered keyboard Feature using Windows caps only.
+                from battery_hid import byte_report_sizes
+                sizes = byte_report_sizes(hid, data, caps, 2, allow_fixed_usage=True)
+                info.update(feature_report_length=caps.feature, feature_report_sizes=sizes,
+                            feature_report_proof="caps" if sizes == {"0": 65} else "failed")
+                caps_complete = sizes == {"0": 65}
             if caps_complete and attrs.vendor == 0x1532 and attrs.product in (0x00AB, 0x00E2, 0x00E3):
                 info["feature_report_length"] = caps.feature
             if (caps_complete and (attrs.vendor, attrs.product, caps.page, caps.usage)

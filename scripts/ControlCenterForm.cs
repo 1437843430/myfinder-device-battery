@@ -1393,7 +1393,11 @@ namespace AtkBatteryTray {
                     var dev = card.Device;
                     item.Transport = String.IsNullOrEmpty(dev.Transport) ? "无线设备" : dev.Transport;
                     if (dev.ConfirmedTime != DateTime.MinValue) item.LastReadingUtc = dev.ConfirmedTime;
-                    if (card.Battery != null && card.Battery.Fresh && card.Battery.ExternalChargeSpike) {
+                    if (DeviceMergeHelper.IsDareuKeyboard(dev) && card.Battery != null) {
+                        item.Transport = DeviceMergeHelper.IsDareuReceiver(dev) ? "2.4G 接收器" : "USB 有线";
+                        item.LastReadingUtc = card.Battery.ConfirmedAt;
+                        item.StateText = WirelessLayout.Subtitle(dev, card.Battery);
+                    } else if (card.Battery != null && card.Battery.Fresh && card.Battery.ExternalChargeSpike) {
                         item.StateText = "外接充电中 · 电压虚高（拔线后更新真实电量）";
                     } else if (card.Battery != null && !card.Battery.Fresh && card.Battery.Percent.HasValue) {
                         string offlineText = FormatOfflineState(item.Kind, item.LastReadingUtc, WirelessLayout.Subtitle(dev, card.Battery));
@@ -1405,6 +1409,7 @@ namespace AtkBatteryTray {
                         item.StateText = WirelessLayout.Subtitle(dev, card.Battery);
                     }
                     item.VerificationText = dev.FamilyProbe ? "自动识别（实验），待确认" :
+                        DeviceMergeHelper.IsDareuReceiver(dev) ? "已识别接收器，暂未取得无线电量（D 级）" :
                         dev.VerificationLevel == "A" ? "本项目已实机验证（A 级）" :
                         dev.VerificationLevel == "B" ? "多方验证（B 级）" : "C 级，待实机验证";
                     if (card.Battery != null && card.Battery.Approximate && !card.Battery.ExternalChargeSpike) {

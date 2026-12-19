@@ -226,7 +226,7 @@ namespace AtkBatteryTray {
                 var audio=UiState.AudioCard(owner.Audio,pref,owner.Headset,wirelessDevices);
                 if(audio!=null)layout.All.Add(new WirelessCard {Id="native:audio",Name=audio.Title??"耳机",Kind=audio.Kind??"headset",Subtitle=audio.Subtitle,AudioOnly=true});
             }
-            ApplyManualMerges(layout.All, pref);
+            ApplyManualMerges(layout.All, pref, owner);
             var hiddenIds=pref.HiddenDeviceIds??new List<string>();
             var hidden=new HashSet<string>(hiddenIds,StringComparer.Ordinal);
             var suppressedHidden=new HashSet<string>(StringComparer.Ordinal);
@@ -289,7 +289,7 @@ namespace AtkBatteryTray {
             }else layout.Footer=layout.VolumeRect.Bottom+VisualDesign.MainFooterGap;
             return layout;
         }
-        internal static void ApplyManualMerges(List<WirelessCard> cards, AudioBindings pref) {
+        internal static void ApplyManualMerges(List<WirelessCard> cards, AudioBindings pref, TrayContext owner=null) {
             if(cards==null||cards.Count==0||pref==null||pref.ManualMergedPairs==null||pref.ManualMergedPairs.Count==0)return;
             for(int p=0;p<pref.ManualMergedPairs.Count;p++) {
                 var pair=pref.ManualMergedPairs[p];
@@ -301,9 +301,9 @@ namespace AtkBatteryTray {
                     if(priIdx<0&&String.Equals(c.Id,pair.PrimaryId,StringComparison.Ordinal))priIdx=i;
                     else if(secIdx<0&&String.Equals(c.Id,pair.SecondaryId,StringComparison.Ordinal))secIdx=i;
                 }
+                var pri = priIdx >= 0 ? cards[priIdx] : null;
+                var sec = secIdx >= 0 ? cards[secIdx] : null;
                 if(priIdx>=0&&secIdx>=0&&priIdx!=secIdx) {
-                    var pri=cards[priIdx];
-                    var sec=cards[secIdx];
                     var best=DeviceMergeHelper.SelectBestView(pri.Battery,sec.Battery,pri.Name);
                     pri.Battery=best;
                     pri.MergedPartnerId=sec.Id;
@@ -314,12 +314,10 @@ namespace AtkBatteryTray {
                     else if(!pri.Subtitle.StartsWith(tag,StringComparison.Ordinal))pri.Subtitle=tag+" · "+pri.Subtitle;
                     cards.RemoveAt(secIdx);
                 } else if(priIdx>=0) {
-                    var pri=cards[priIdx];
                     pri.MergedPartnerId=pair.SecondaryId;
                     pri.MergedPartnerName=String.IsNullOrWhiteSpace(pair.SecondaryName)?pair.SecondaryId:pair.SecondaryName;
                 } else if(secIdx>=0) {
                     // Primary connection is offline/absent while secondary connection is present: project under PrimaryId so history/alerts/order stay unified!
-                    var sec=cards[secIdx];
                     string alias;
                     string fallbackName=!String.IsNullOrWhiteSpace(pair.PrimaryName)?pair.PrimaryName:sec.Name;
                     string priName=pair.PrimaryId=="native:mouse"?(!String.IsNullOrWhiteSpace(pref.MouseAlias)?pref.MouseAlias:fallbackName)
@@ -335,7 +333,47 @@ namespace AtkBatteryTray {
                     if(String.IsNullOrEmpty(sec.Subtitle))sec.Subtitle=tag;
                     else if(!sec.Subtitle.StartsWith(tag,StringComparison.Ordinal))sec.Subtitle=tag+" · "+sec.Subtitle;
                 }
+                if(owner!=null && (pri!=null || sec!=null))
+                    ApplyDareuKeyboardReading(pri ?? sec, pri==null?null:pri.Device, sec==null?null:sec.Device,
+                        pair, pref, owner);
             }
+        }
+        // Project the explicitly paired USB reading onto the merged card only. Never
+        // copy it into the receiver's history, connection state or notification stream.
+        static void ApplyDareuKeyboardReading(WirelessCard card, WirelessDevice primary, WirelessDevice secondary,
+            DeviceMergePair pair, AudioBindings pref, TrayContext owner) {
+            bool receiverFirst = DeviceMergeHelper.IsDareuReceiver(primary);
+            var receiver = receiverFirst ? primary : secondary;
+            if(!DeviceMergeHelper.IsDareuReceiver(receiver) || receiver.Percent.HasValue
+                || !GenericBatteryWorker.IsValidDeviceId(receiver.Id)
+                || receiver.Id!=(receiverFirst ? pair.PrimaryId : pair.SecondaryId))return;
+            var usb = receiverFirst ? secondary : primary;
+            string usbId = receiverFirst ? pair.SecondaryId : pair.PrimaryId;
+            DateTime now = owner.ClockNow;
+            if(usb!=null && DeviceMergeHelper.IsDareuUsbReading(usb,usbId,now)
+                && usb.Online && usb.ConnectionState=="connected" && usb.Fresh) {
+                var live = View(usb,now,false,DateTime.MinValue);
+                if(live.Fresh) {
+                    live.Name=card.Name;
+                    live.WiredCharging=live.Charging;
+                    card.Battery=live;
+                    card.Device=usb;
+                    card.Subtitle=Subtitle(usb, live);
+                    return;
+                }
+            }
+            var cached = pref.RememberReadings ? owner.CachedDareuUsbReading(usbId,now) : null;
+            if(usb==null && cached==null)return;
+            if(usb!=null && (!DeviceMergeHelper.IsDareuKeyboard(usb) || usb.Id!=usbId
+                || (usb.VendorId.HasValue && usb.VendorId!=0x260D) || (usb.ProductId.HasValue && usb.ProductId!=0x0022)))return;
+            card.Device=receiver;
+            card.Battery=new BatteryView {Name=card.Name};
+            card.Subtitle=null;
+            if(cached==null)return;
+            card.Battery.Percent=cached.Percent;
+            card.Battery.Approximate=cached.Approximate;
+            card.Battery.ConfirmedAt=cached.ConfirmedTime;
+            card.Subtitle=Subtitle(receiver, card.Battery);
         }
         internal static string EmptyReason(TrayContext owner,bool allHidden) {
             if(allHidden)return "设备已隐藏，可在设备管理中恢复";
@@ -351,6 +389,8 @@ namespace AtkBatteryTray {
         }
         internal static BatteryView View(WirelessDevice device,DateTime now,bool sessionConfirmed,DateTime lastActiveInputUtc,bool pollSkippedForIdleKeyboard=false) {
             if(device==null)return new BatteryView();
+            // Activity on the radio receiver does not refresh a previous USB sample.
+            if(DeviceMergeHelper.IsDareuKeyboard(device) && (!device.Online || device.SourceQuality=="cached"))sessionConfirmed=false;
             double window=UiState.FreshWindowSeconds();
             bool system=device.SourceQuality=="system_property";
             bool directFresh=device.Fresh&&device.Online&&device.ConnectionState!="unconfirmed"&&device.ConnectionState!="disconnected"&&!system&&device.MeasurementState!="cached"&&UiState.Recent(device.ConfirmedTime,now,window);
@@ -367,6 +407,14 @@ namespace AtkBatteryTray {
         }
         internal static string Subtitle(WirelessDevice device,BatteryView value) {
             if(device==null||value==null)return "";
+            if(DeviceMergeHelper.IsDareuKeyboard(device)) {
+                if(!value.Fresh && value.Percent.HasValue && !String.IsNullOrEmpty(value.TimeText))
+                    return "上次 USB "+value.TimeText;
+                if(DeviceMergeHelper.IsDareuReceiver(device) && !value.Percent.HasValue)
+                    return "2.4G 接收器 · 接入 USB 查看电量";
+                if(value.Fresh && device.VendorId==0x260D && device.ProductId==0x0022)
+                    return "USB 有线 · 已连接";
+            }
             if(device.Kind=="earbuds"&&device.Buds!=null&&device.Buds.HasAnyReading&&value.Fresh){
                 return device.Buds.FormatTripleSummary();
             }

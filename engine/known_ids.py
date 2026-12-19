@@ -87,6 +87,7 @@ TABLES = {
     "rapoo_vt9": ("PIDS",),
     "fa6x_passive": ("PIDS",),
     "rainyrt": ("PIDS",),
+    "dareu_keyboard": ("PIDS",),
     "dareu": ("PIDS",), "dareu_hs": ("PIDS",), "dareu_headset": ("PIDS",), "delux": ("PIDS",), "vgn_ry_ms": ("PIDS",), "vgn_kc2": ("PIDS",),
     "vgn_dragonfly3": ("PIDS",), "ninjutso_legacy": ("PIDS",),
     "steelseries": ("MODELS", "MOUSE_MODELS", "CLASSIC_MODELS"),
